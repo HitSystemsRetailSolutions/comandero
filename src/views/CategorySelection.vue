@@ -27,117 +27,35 @@
       </div>
     </div>
 
-    <!-- Ticket Section -->
-    <div class="unified-ticket-section">
-      <div class="ticket-lines-container">
-        <div
-          v-if="!selectTable.lista || selectTable.lista.length === 0"
-          class="empty-ticket"
-        >
-          No hay productos en esta cesta
-        </div>
-        <div v-else class="ticket-scroll">
-          <div
-            v-for="(x, i) in selectTable.lista"
-            :key="i"
-            class="ticket-line"
-            :class="{ 'confirm-mode': pendingDelete === i }"
-            @click="handleTicketClick(i)"
-          >
-            <template v-if="pendingDelete !== i">
-              <div class="ticket-line-content">
-                <span class="ticket-qty">{{ x.unidades }}</span>
-                <MDBIcon
-                  v-if="x.arraySuplementos && x.arraySuplementos.length > 0"
-                  icon="puzzle-piece"
-                  class="supplement-indicator-icon me-2"
-                  color="primary"
-                />
-                <span class="ticket-name">{{ x.nombre }}</span>
-                <span class="ticket-price">{{ x.subtotal?.toFixed(2) }}€</span>
-              </div>
-              <button
-                class="delete-line-btn"
-                @click.stop="handleTicketDelete(x, i)"
-              >
-                <MDBIcon :icon="x.unidades > 1 && !x.promocion ? 'minus' : 'trash-alt'" />
-              </button>
-            </template>
-            <template v-else>
-              <span class="confirm-text"
-                >¿Eliminar <strong>{{ x.nombre }}</strong
-                >?</span
-              >
-              <div class="confirm-actions">
-                <button
-                  class="confirm-cancel-btn"
-                  @click.stop="pendingDelete = null"
-                >
-                  No
-                </button>
-                <button
-                  class="confirm-delete-btn"
-                  @click.stop="
-                    removeProduct(x, i);
-                    pendingDelete = null;
-                  "
-                >
-                  Eliminar
-                </button>
-              </div>
-            </template>
-          </div>
-        </div>
-      </div>
-
-      <div class="ticket-actions-container">
-
-
-        <button class="action-btn cobrar-btn" @click="router.push('/ticketview')">
-          <span class="btn-icon-wrap"><MDBIcon icon="cash-register" /></span>
-          <span class="btn-label">Cobrar</span>
-          <span class="btn-arrow">→</span>
-        </button>
-
-        <button class="action-btn nota-btn" @click="imprimirNota()">
-          <span class="btn-icon-wrap"><MDBIcon icon="sticky-note" /></span>
-          <span class="btn-label">Nota</span>
-        </button>
-      </div>
+    <!-- Acceso compacto a la cesta: deja más espacio para los artículos -->
+    <div class="basket-access-row">
+      <button type="button" class="basket-open-btn" @click="showBasketModal = true">
+        <MDBIcon icon="shopping-basket" />
+        <span>Ver artículos</span>
+        <span class="basket-count">{{ selectTable.lista?.length || 0 }}</span>
+        <MDBIcon icon="chevron-right" class="basket-open-chevron" />
+      </button>
     </div>
 
     <!-- Seccion Toolbar y Visualizacion de Categorias -->
     <div class="category-toolbar">
       <div class="toolbar-title-section">
-        <template v-if="viewMode === 'carpetas' && activeFolderIndex !== null">
-          <button class="back-folder-btn" @click="activeFolderIndex = null">
-            <MDBIcon icon="arrow-left" class="me-2" />
-            <span>Volver</span>
-          </button>
-          <span class="folder-separator">/</span>
-          <span class="current-folder-name">
-            <MDBIcon icon="folder-open" class="me-2 text-warning" />
-            {{ categories[activeFolderIndex]?.nombre }}
-          </span>
-        </template>
-        <template v-else>
-          <span class="toolbar-title">
+        <span class="toolbar-title">
             <MDBIcon icon="layer-group" class="me-2 text-primary" />
             Menús y Categorías
           </span>
-        </template>
       </div>
 
       <div class="view-mode-selector">
         <button
           type="button"
           class="view-mode-btn"
-          :class="{ active: viewMode === 'carpetas' }"
-          @click="setViewMode('carpetas')"
-          title="Modo Carpetas"
+          :class="{ active: viewMode === 'familias' }"
+          @click="setViewMode('familias')"
+          title="Modo Familias"
         >
-          <MDBIcon icon="folder" />
-          <span class="view-mode-label">Carpetas</span>
+          <MDBIcon icon="layer-group" />
+          <span class="view-mode-label">Familias</span>
         </button>
         <button
           type="button"
@@ -162,8 +80,49 @@
       </div>
     </div>
 
+    <!-- MODO FAMILIAS: un único selector y debajo las tarjetas de la familia elegida -->
+    <div v-if="viewMode === 'familias'" class="families-list-container">
+      <div v-if="familyGroups.length" class="family-select-row">
+        <div class="family-select-control">
+          <span class="family-select-icon"><MDBIcon icon="layer-group" /></span>
+          <select id="family-selector" v-model="selectedFamily" class="family-select">
+            <option value="" disabled>Elige una familia...</option>
+            <option v-for="familia in familyGroups" :key="familia.nombre" :value="familia.nombre">
+              {{ familia.nombre }} ({{ familia.articulos.length }})
+            </option>
+          </select>
+          <span class="family-select-chevron"><MDBIcon icon="chevron-down" /></span>
+        </div>
+      </div>
+
+      <div v-if="selectedFamilyArticles.length" class="family-products-grid">
+        <div
+          v-for="(articulo, index) in selectedFamilyArticles"
+          :key="articulo.idArticle || index"
+          class="product-grid-item family-product-card"
+          @click="articulo?.suplementos?.length > 0 ? selectSuplements(articulo) : addProduct(articulo)"
+        >
+          <div class="product-grid-header">
+            <span class="product-grid-name">{{ articulo.nombreArticulo }}</span>
+            <span class="product-grid-price">{{ articulo.precioConIva }}€</span>
+          </div>
+          <div class="product-grid-actions-simple">
+            <div v-if="productQuantity(articulo) > 0" class="grid-qty-display-badge">
+              {{ productQuantity(articulo) }}
+            </div>
+          </div>
+        </div>
+      </div>
+      <div v-else-if="familyGroups.length" class="empty-families-message">
+        Selecciona una familia para ver sus artículos.
+      </div>
+      <div v-else class="empty-families-message">
+        No hay artículos con familias asignadas.
+      </div>
+    </div>
+
     <!-- MODO ACTUAL (Grid con acordeón inline) -->
-    <div v-if="viewMode === 'actual'" class="categories-grid-container">
+    <div v-else-if="viewMode === 'actual'" class="categories-grid-container">
       <div
         v-for="(x, i) in categories"
         :key="i"
@@ -196,48 +155,6 @@
           >
             <MDBIcon icon="layer-group" class="subcategory-icon me-2" />
             <span class="subcategory-name">{{ z.nombre }}</span>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- MODO CARPETAS (Navegación por carpetas / Drill-down) -->
-    <div v-else-if="viewMode === 'carpetas'" class="categories-folder-container">
-      <!-- Nivel Raíz: Carpetas Principales -->
-      <div v-if="activeFolderIndex === null" class="categories-grid-container">
-        <div
-          v-for="(x, i) in categories"
-          :key="i"
-          class="category-folder-card"
-          @click="openFolderOrSelect(i)"
-        >
-          <div class="folder-card-top">
-            <div class="folder-icon-wrapper">
-              <MDBIcon icon="folder" class="folder-main-icon" />
-            </div>
-            <span v-if="subMenus && x.arraySubmenus?.length" class="submenus-badge">
-              {{ x.arraySubmenus.length }} submenús
-            </span>
-          </div>
-          <div class="folder-card-body">
-            <span class="folder-card-title">{{ x.nombre }}</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Dentro de una Carpeta: Subcategorías -->
-      <div v-else class="folder-contents-view">
-        <div class="subcategories-folder-grid">
-          <div
-            v-for="(z, n) in categories[activeFolderIndex]?.arraySubmenus"
-            :key="n"
-            class="subcategory-folder-card"
-            @click="selectCategory(activeFolderIndex, n)"
-          >
-            <div class="subcategory-icon-wrapper">
-              <MDBIcon icon="layer-group" class="subfolder-icon" />
-            </div>
-            <span class="subcategory-folder-name">{{ z.nombre }}</span>
           </div>
         </div>
       </div>
@@ -301,6 +218,92 @@
       </div>
     </div>
 
+    <!-- Modal de cesta: revisión de artículos y acciones de cobro/nota -->
+    <MDBModal
+      id="basketReviewModal"
+      v-model="showBasketModal"
+      :staticBackdrop="false"
+      labelledby="basketReviewModal"
+      size="lg"
+      class="basket-review-modal"
+    >
+      <div class="basket-modal-content">
+        <div class="basket-modal-header">
+          <div class="basket-modal-title">
+            <span class="basket-modal-title-icon"><MDBIcon icon="shopping-basket" /></span>
+            <div>
+              <h5>Artículos de la mesa</h5>
+              <p>{{ selectTable.lista?.length || 0 }} líneas en la cesta</p>
+            </div>
+          </div>
+          <button type="button" class="basket-modal-close" @click="showBasketModal = false" aria-label="Cerrar">
+            <MDBIcon icon="times" />
+          </button>
+        </div>
+        <div class="basket-modal-lines">
+          <div v-if="!selectTable.lista || selectTable.lista.length === 0" class="empty-ticket">
+            No hay productos en esta cesta
+          </div>
+          <div v-else class="ticket-scroll">
+            <div v-for="(x, i) in selectTable.lista" :key="i" class="ticket-line"
+              :class="{ 'confirm-mode': pendingDelete === i }" @click="handleTicketClick(i)">
+              <template v-if="pendingDelete !== i">
+                <div class="ticket-line-content">
+                  <span class="ticket-qty">{{ x.unidades }}</span>
+                  <MDBIcon v-if="x.arraySuplementos && x.arraySuplementos.length > 0"
+                    icon="puzzle-piece" class="supplement-indicator-icon me-2" color="primary" />
+                  <span class="ticket-name">{{ x.nombre }}</span>
+                  <span class="ticket-price">{{ x.subtotal?.toFixed(2) }}€</span>
+                </div>
+                <button class="delete-line-btn" @click.stop="handleTicketDelete(x, i)">
+                  <MDBIcon :icon="x.unidades > 1 && !x.promocion ? 'minus' : 'trash-alt'" />
+                </button>
+              </template>
+              <template v-else>
+                <span class="confirm-text">¿Eliminar <strong>{{ x.nombre }}</strong>?</span>
+                <div class="confirm-actions">
+                  <button class="confirm-cancel-btn" @click.stop="pendingDelete = null">No</button>
+                  <button class="confirm-delete-btn" @click.stop="removeProduct(x, i); pendingDelete = null;">Eliminar</button>
+                </div>
+              </template>
+            </div>
+          </div>
+        </div>
+        <div class="basket-modal-actions">
+          <button class="action-btn nota-btn" @click="imprimirNota()">
+            <span class="btn-icon-wrap"><MDBIcon icon="sticky-note" /></span>
+            <span class="btn-label">Nota</span>
+          </button>
+          <button class="action-btn cobrar-btn" @click="router.push('/ticketview')">
+            <span class="btn-icon-wrap"><MDBIcon icon="cash-register" /></span>
+            <span class="btn-label">Cobrar</span><span class="btn-arrow">→</span>
+          </button>
+        </div>
+      </div>
+    </MDBModal>
+
+    <!-- Modales de suplementos y menú, iguales que en la selección normal -->
+    <SuplementosModal
+      v-model="suplModal"
+      :suplArticle="suplArticle"
+      @confirmarSuplementos="confirmarSuplementos"
+    />
+    <MDBModal
+      id="familyMenuModal"
+      v-model="menuModal"
+      :staticBackdrop="true"
+      labelledby="familyMenuModal"
+      size="lg"
+      class="menu-modal-premium"
+    >
+      <MenuModal
+        v-model="menuModal"
+        :menuSelected="menuSelected"
+        :suplByFamily="suplByFamily"
+        @confirmarMenu="onConfirmarMenu"
+      />
+    </MDBModal>
+
     <!-- Edit Product Modal -->
     <EditProductModal v-model="showEditModal" :index="editProductIndex" />
   </div>
@@ -313,6 +316,7 @@ import {
   MDBListGroup,
   MDBListGroupItem,
   MDBBtn,
+  MDBModal,
 } from "mdb-vue-ui-kit";
 
 import { useStore } from "vuex";
@@ -323,6 +327,8 @@ import router from "@/router";
 import axios from "axios";
 import Swal from "sweetalert2";
 import EditProductModal from "@/components/EditProductModal.vue";
+import SuplementosModal from "@/components/SuplementosModal.vue";
+import MenuModal from "@/components/MenuModal.vue";
 
 export default {
   name: "MenuPrincipalView",
@@ -332,13 +338,17 @@ export default {
     MDBListGroup,
     MDBListGroupItem,
     MDBBtn,
+    MDBModal,
     EditProductModal,
+    SuplementosModal,
+    MenuModal,
   },
   setup() {
     const store = useStore();
     const route = useRouter();
     const totalTable = ref(0);
     const pendingDelete = ref(null);
+    const showBasketModal = ref(false);
     const showEditModal = ref(false);
     const editProductIndex = ref(null);
     const lastClickTime = ref(0);
@@ -350,6 +360,16 @@ export default {
     const subMenus = ref(null);
     const actualPage = computed(() => route.currentRoute.value.path);
     const selectedSubcategory = ref(-1);
+    const selectedFamily = ref("");
+    const suplModal = ref(false);
+    const menuModal = ref(false);
+    const suplArticle = ref(null);
+    const suplSelected = ref(null);
+    const teclaSelected = ref(null);
+    const arraySuplementosSelected = ref(null);
+    const menuArticles = ref(null);
+    const menuSelected = ref(null);
+    const seleccionadoPorFamilia = ref(null);
 
     const selectOtherEmployer = () => {
       router.push("/employer");
@@ -414,23 +434,133 @@ export default {
       });
     };
 
-    const viewMode = ref(localStorage.getItem("categoryViewMode") || "actual");
-    const activeFolderIndex = ref(null);
+    const savedViewMode = localStorage.getItem("categoryViewMode");
+    const viewMode = ref(savedViewMode === "carpetas" ? "familias" : (savedViewMode || "actual"));
     const expandedListCategories = ref({});
+
+    // Las familias ya vienen asignadas en el campo "familia" de cada artículo.
+    // Se recorren categorías y submenús para reunir todos los artículos por familia.
+    const familyGroups = computed(() => {
+      const grupos = {};
+      const addArticles = (category) => {
+        (category?.arrayTeclas || []).filter((article) => article.esSumable).forEach((article) => {
+          const nombre = article.familia || "Sin familia";
+          if (!grupos[nombre]) grupos[nombre] = [];
+          grupos[nombre].push(article);
+        });
+      };
+
+      (categories.value || []).forEach((category) => {
+        addArticles(category);
+        (category?.arraySubmenus || []).forEach(addArticles);
+      });
+
+      return Object.keys(grupos)
+        .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }))
+        .map((nombre) => ({
+          nombre,
+          articulos: grupos[nombre].sort((a, b) =>
+            (a.nombreArticulo || "").localeCompare(b.nombreArticulo || "", undefined, { sensitivity: "base" }),
+          ),
+        }));
+    });
+
+    const selectedFamilyArticles = computed(() => {
+      return familyGroups.value.find((familia) => familia.nombre === selectedFamily.value)?.articulos || [];
+    });
 
     const setViewMode = (mode) => {
       viewMode.value = mode;
       localStorage.setItem("categoryViewMode", mode);
-      activeFolderIndex.value = null;
     };
 
-    const openFolderOrSelect = (i) => {
-      const cat = categories.value[i];
-      if (subMenus.value && cat?.arraySubmenus?.length > 0) {
-        activeFolderIndex.value = i;
+    const productQuantity = (articulo) => {
+      const lineas = (selectTable.value?.lista || []).filter(
+        (producto) => producto.idArticulo == articulo.idArticle,
+      );
+      if (!lineas.length) return 0;
+      if (lineas.some((linea) => linea.arraySuplementos?.length > 0)) return lineas.length;
+      return lineas.reduce((total, linea) => total + (linea.unidades || 0), 0);
+    };
+
+    const suplByFamily = computed(() => {
+      const grupos = {};
+      (menuArticles.value || []).forEach((suplemento) => {
+        const nombre = suplemento.familia || "Sin familia";
+        if (!grupos[nombre]) grupos[nombre] = [];
+        grupos[nombre].push(suplemento);
+      });
+      const resultado = {};
+      Object.keys(grupos)
+        .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }))
+        .forEach((nombre) => {
+          resultado[nombre] = grupos[nombre].sort((a, b) =>
+            (a.nombre || "").localeCompare(b.nombre || "", undefined, { sensitivity: "base" }),
+          );
+        });
+      return resultado;
+    });
+
+    const selectSuplements = async (articulo) => {
+      if (!articulo?.suplementos?.length) return;
+      const res = await axios.post("articulos/getSuplementos", {
+        arrayIdSuplementos: articulo.suplementos,
+      });
+      if (articulo.esMenu) {
+        menuSelected.value = articulo;
+        menuArticles.value = res.data;
+        menuModal.value = true;
+        teclaSelected.value = articulo;
       } else {
-        selectCategory(i, null);
+        teclaSelected.value = articulo;
+        suplSelected.value = articulo;
+        suplArticle.value = res.data;
+        suplModal.value = true;
       }
+    };
+
+    const addProduct = async (articulo) => {
+      await axios.post(
+        "teclado/clickTeclaArticulo",
+        {
+          idArticulo: articulo.idArticle,
+          gramos: 0,
+          idCesta: selectTable.value._id,
+          unidades: 1,
+          arraySuplementos: arraySuplementosSelected.value,
+          nombre: articulo.nombreArticulo,
+          menu: articulo.familia || "Familias",
+          articulosMenu: seleccionadoPorFamilia.value
+            ? Object.values(seleccionadoPorFamilia.value).flatMap((items) =>
+                Array.isArray(items) ? items : items ? [items] : [],
+              )
+            : null,
+        },
+        {
+          headers: {
+            "X-Source-Program": "COMANDERO",
+            article: encodeURIComponent(articulo.nombreArticulo),
+            worker: encodeURIComponent(SelectEmployer.value.nombre),
+          },
+        },
+      );
+      arraySuplementosSelected.value = null;
+      suplArticle.value = null;
+      seleccionadoPorFamilia.value = null;
+    };
+
+    const confirmarSuplementos = (suplementosSeleccionados) => {
+      arraySuplementosSelected.value = suplementosSeleccionados;
+      addProduct(suplSelected.value);
+      suplModal.value = false;
+    };
+
+    const onConfirmarMenu = (menu) => {
+      seleccionadoPorFamilia.value = menu;
+      addProduct(teclaSelected.value);
+      menuModal.value = false;
+      menuArticles.value = null;
+      menuSelected.value = null;
     };
 
     const selectCategoryActual = (i) => {
@@ -511,16 +641,28 @@ export default {
 
     return {
       viewMode,
-      activeFolderIndex,
+      familyGroups,
+      selectedFamily,
+      selectedFamilyArticles,
+      productQuantity,
+      selectSuplements,
+      addProduct,
+      suplModal,
+      suplArticle,
+      confirmarSuplementos,
+      menuModal,
+      menuSelected,
+      suplByFamily,
+      onConfirmarMenu,
       expandedListCategories,
       setViewMode,
-      openFolderOrSelect,
       selectCategoryActual,
       handleCategoryListClick,
       actualPage,
       removeProduct,
       handleTicketDelete,
       pendingDelete,
+      showBasketModal,
       selectOtherEmployer,
       selectedSubcategory,
       router,
@@ -892,6 +1034,38 @@ export default {
   }
 }
 
+/* Acceso a cesta y modal */
+.basket-access-row { display: flex; justify-content: flex-end; flex: 0 0 auto; }
+.basket-open-btn { display: inline-flex; align-items: center; gap: 10px; min-height: 42px; padding: 0 14px; border: 1px solid #d9e3ef; border-radius: 10px; background: #fff; color: #344256; font-weight: 700; box-shadow: 0 2px 7px rgba(30, 55, 90, 0.06); transition: all 0.18s ease; }
+.basket-open-btn:hover { border-color: #a9bfdc; background: #f7faff; transform: translateY(-1px); }
+.basket-open-btn > .fa, .basket-open-btn > svg { color: #2874d0; }
+.basket-count { min-width: 23px; height: 23px; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; border-radius: 20px; background: #eaf1ff; color: #2874d0; font-size: 0.8rem; }
+.basket-open-chevron { color: #8492a6; font-size: 0.75rem; }
+.basket-modal-content { display: flex; flex-direction: column; gap: 16px; padding: 22px; min-height: 300px; }
+.basket-modal-header, .basket-modal-title, .basket-modal-actions { display: flex; align-items: center; }
+.basket-modal-header { justify-content: space-between; gap: 12px; }
+.basket-modal-title { gap: 12px; }
+.basket-modal-title-icon { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: #eaf1ff; color: #2874d0; font-size: 1.15rem; }
+.basket-modal-title h5 { margin: 0; color: #263445; font-weight: 800; }
+.basket-modal-title p { margin: 3px 0 0; color: #8793a3; font-size: 0.85rem; }
+.basket-modal-close { width: 36px; height: 36px; border: 0; border-radius: 9px; background: #f1f4f8; color: #667487; }
+.basket-modal-lines { max-height: min(52vh, 480px); min-height: 150px; overflow: hidden; border: 1px solid #e8edf3; border-radius: 12px; background: #f8fafc; }
+.basket-modal-lines .ticket-scroll { max-height: min(52vh, 480px); }
+.basket-modal-actions { justify-content: flex-end; gap: 12px; }
+.basket-modal-actions .action-btn {
+  min-width: 215px;
+  height: 80px;
+  padding: 0 26px;
+  font-size: 1.22rem;
+  border-radius: 15px;
+}
+.basket-modal-actions .action-btn .btn-icon-wrap {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  font-size: 1.2rem;
+}
+
 /* Breadcrumb */
 .breadcrumb-container {
   display: flex;
@@ -920,6 +1094,136 @@ export default {
   font-size: 1.1rem;
   color: #333;
 }
+
+/* Selector compacto de familias y cuadrícula de artículos */
+.families-list-container { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 2px 5px 20px; }
+.family-select-row { display: flex; align-items: center; flex: 0 0 auto; padding: 0; border: 0; background: transparent; box-shadow: none; }
+.family-select-control {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding: 4px;
+  border: 1px solid #dce5f0;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #ffffff 0%, #f5f8fd 100%);
+  box-shadow: 0 3px 10px rgba(35, 65, 105, 0.07);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.family-select-control:focus-within {
+  border-color: #9bbbe5;
+  box-shadow: 0 0 0 3px rgba(40, 116, 208, 0.10), 0 4px 12px rgba(35, 65, 105, 0.07);
+}
+.family-select-icon {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 13px;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  background: #e8f0ff;
+  color: #2874d0;
+  pointer-events: none;
+  font-size: 1rem;
+}
+.family-select {
+  appearance: none;
+  -webkit-appearance: none;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 50px;
+  padding: 0 54px 0 55px;
+  border: 1px solid #e4eaf2;
+  border-radius: 10px;
+  background: #fff;
+  color: #2f3d50;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+.family-select:hover { border-color: #c2d2e6; background: #fbfdff; }
+.family-select:focus { border-color: #8eb3e5; }
+.family-select-chevron {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  background: #f0f4fa;
+  color: #52657e;
+  pointer-events: none;
+  font-size: 0.8rem;
+}
+.family-products-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-auto-rows: min-content;
+  gap: 15px;
+  overflow-y: auto;
+  padding: 0 0 20px;
+  min-height: 0;
+}
+
+/* Mismo diseño y proporciones que las tarjetas de ProductSelection.vue */
+.family-product-card {
+  position: relative;
+  min-width: 0;
+  background-color: #ffffff69;
+  border-radius: 10px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+  padding: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  transition: all 0.2s;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+
+.family-product-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
+  background-color: #ffffff80;
+  border-color: #dee2e6;
+}
+
+.family-product-card .product-grid-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.family-product-card .product-grid-name {
+  font-weight: bold;
+  font-size: 1.05rem;
+  color: #343a40;
+  line-height: 1.2;
+}
+
+.family-product-card .product-grid-price {
+  font-weight: bold;
+  color: #28a745;
+  font-size: 1.1rem;
+  white-space: nowrap;
+}
+
+.family-product-card .product-grid-actions-simple { display: none; }
+.empty-families-message { padding: 30px 15px; color: #6c757d; text-align: center; }
 
 /* Categories Grid */
 .categories-grid-container {
@@ -1392,24 +1696,6 @@ export default {
     padding: 10px;
   }
 
-  .unified-ticket-section {
-    flex-direction: column;
-    height: auto;
-    min-height: unset;
-    gap: 10px;
-  }
-
-  .ticket-lines-container {
-    max-height: 200px;
-  }
-
-  .ticket-actions-container {
-    width: 100%;
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
   .total-summary {
     width: 100%;
     padding: 10px 14px;
@@ -1471,4 +1757,27 @@ export default {
 .ticket-line:hover .supplement-indicator-icon {
   transform: scale(1.2);
 }
+@media (max-width: 768px) {
+  .basket-access-row { justify-content: stretch; }
+  .basket-open-btn { width: 100%; justify-content: center; }
+  .family-select-row { padding: 0; }
+  .family-select { height: 50px; }
+  .basket-modal-content { padding: 16px; }
+  .basket-modal-actions { flex-direction: row; flex-wrap: nowrap; gap: 10px; }
+  .basket-modal-actions .action-btn { flex: 1 1 0; width: 50%; min-width: 0; height: 74px; padding: 0 14px; font-size: 1.18rem; }
+  .basket-modal-actions .action-btn .btn-icon-wrap { width: 42px; height: 42px; font-size: 1.12rem; }
+  .family-products-grid {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px;
+  }
+  .family-product-card { padding: 10px; gap: 10px; }
+  .family-product-card .product-grid-header {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .family-product-card .product-grid-name { font-size: 0.95rem; }
+  .family-product-card .product-grid-price { font-size: 1rem; }
+}
+
 </style>

@@ -91,7 +91,7 @@ class tocGameV3 {
   cargarVentas = () => emitSocket("cargarVentas");
 
   /* Eze 4.0 */
-  cargarTeclado = () => emitSocket("cargarTeclado");
+  cargarTeclado = () => emitSocket("cargarTecladoComandero");
 
   /* Eze 4.0 */
   cargarNotas = () => emitSocket("cargarNotas");

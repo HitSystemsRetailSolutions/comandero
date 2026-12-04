@@ -15,7 +15,7 @@
       </div>
       <div class="hero-text">
         <h2 class="hero-title">Configuración</h2>
-        <p class="hero-subtitle">Selecciona una opción para administrar las notas de cocina</p>
+        <p class="hero-subtitle">Selecciona una opción para administrar la configuración</p>
       </div>
     </div>
 
@@ -46,6 +46,25 @@
         </div>
         <MDBIcon icon="chevron-right" class="option-arrow" />
       </div>
+
+      <div
+        class="option-card"
+        :class="{ 'option-loading': loadingTeclado }"
+        @click="actualizarTeclado"
+      >
+        <div class="option-icon-wrap tertiary">
+          <MDBIcon
+            :icon="loadingTeclado ? 'sync' : 'keyboard'"
+            class="option-icon"
+            :class="{ 'icon-spin': loadingTeclado }"
+          />
+        </div>
+        <div class="option-info">
+          <span class="option-title">Actualizar Teclado</span>
+          <span class="option-desc">Recarga el teclado del comandero desde el servidor</span>
+        </div>
+        <MDBIcon icon="chevron-right" class="option-arrow" />
+      </div>
     </div>
   </div>
 </template>
@@ -55,7 +74,9 @@ import { MDBIcon } from "mdb-vue-ui-kit";
 import { useStore } from "vuex";
 import router from "@/router";
 import { ref } from "vue";
+import axios from "axios";
 import Swal from "sweetalert2";
+import { tocGame } from "@/services/tocGame";
 
 export default {
   name: "ConfigMenuView",
@@ -65,6 +86,7 @@ export default {
   setup() {
     const store = useStore();
     const loading = ref(false);
+    const loadingTeclado = ref(false);
 
     const openNotasConfig = () => {
       router.push("/notasconfig");
@@ -82,6 +104,36 @@ export default {
       loading.value = false;
     };
 
+    const actualizarTeclado = async () => {
+      if (loadingTeclado.value) return;
+      loadingTeclado.value = true;
+      try {
+        const res = await axios.post("teclado/actualizarTecladoComandero", { force: true });
+        if (res.data && !res.data.error) {
+          if (Array.isArray(res.data)) {
+            store.dispatch("Categories/setArrayCategoriesMutation", res.data);
+          }
+          Swal.fire("OK", "Teclado actualizado correctamente", "success");
+        } else {
+          const message =
+            res.data?.restore === "success"
+              ? "Hubo un problema al actualizar el teclado. <br>Se ha <b>restaurado</b> la versión anterior con éxito.<br> Por favor, intenta nuevamente o contacta con soporte si el problema persiste."
+              : res.data?.restore === "failed"
+                ? "Hubo un problema al actualizar el teclado y no se pudo restaurar la versión anterior. <br>Intenta más tarde o contacta con soporte si el problema persiste."
+                : "El proceso en el teclado fue cancelado: {message}. <br>Si necesitas asistencia, por favor, contacta con soporte.".replace(
+                    "{message}",
+                    res.data?.message || "Error al actualizar el teclado",
+                  );
+          tocGame.cargarTeclado();
+          throw Error(message);
+        }
+      } catch (err) {
+        Swal.fire("Oops...", err.message, "error");
+      } finally {
+        loadingTeclado.value = false;
+      }
+    };
+
     const volver = () => {
       router.push("/employer");
     };
@@ -89,8 +141,10 @@ export default {
     return {
       openNotasConfig,
       actualizarNotas,
+      actualizarTeclado,
       volver,
       loading,
+      loadingTeclado,
     };
   },
 };
@@ -245,6 +299,14 @@ export default {
 
     .option-icon {
       color: #2d8a5e;
+    }
+  }
+
+  &.tertiary {
+    background: linear-gradient(135deg, #6f42c133, #6f42c166);
+
+    .option-icon {
+      color: #6f42c1;
     }
   }
 }

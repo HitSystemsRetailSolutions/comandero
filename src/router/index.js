@@ -50,6 +50,12 @@ const routes = [
     children: [],
   },
   {
+    path: "/opciones",
+    name: "opciones",
+    component: () => import("../views/OpcionesView.vue"),
+    children: [],
+  },
+  {
     path: "/configmenu",
     name: "configmenu",
     component: () => import("../views/ConfigMenuView.vue"),

@@ -15,12 +15,23 @@
       </div>
       <div class="hero-text">
         <h2 class="hero-title">Configuración</h2>
-        <p class="hero-subtitle">Selecciona una opción para administrar las notas de cocina</p>
+        <p class="hero-subtitle">Administra las opciones de configuración del comandero</p>
       </div>
     </div>
 
     <!-- Options -->
     <div class="options-list">
+      <div class="option-card" @click="openOpciones">
+        <div class="option-icon-wrap">
+          <MDBIcon icon="sliders-h" class="option-icon" />
+        </div>
+        <div class="option-info">
+          <span class="option-title">Opciones</span>
+          <span class="option-desc">Configura el comportamiento del comandero</span>
+        </div>
+        <MDBIcon icon="chevron-right" class="option-arrow" />
+      </div>
+
       <div class="option-card" @click="openNotasConfig">
         <div class="option-icon-wrap">
           <MDBIcon icon="sticky-note" class="option-icon" />
@@ -70,6 +81,10 @@ export default {
       router.push("/notasconfig");
     };
 
+    const openOpciones = () => {
+      router.push("/opciones");
+    };
+
     const actualizarNotas = async () => {
       if (loading.value) return;
       loading.value = true;
@@ -88,6 +103,7 @@ export default {
 
     return {
       openNotasConfig,
+      openOpciones,
       actualizarNotas,
       volver,
       loading,

@@ -7,6 +7,7 @@ import axios from "axios";
 import { createI18n } from "vue-i18n";
 require("./services/sockets");
 axios.defaults.baseURL = "http://" + window.location.hostname + ":3000";
+axios.defaults.headers.common["X-Source-Program"] = "COMANDERO";
 
 // Report version to backend
 axios.post("getInfo/actualizarVersionComandero", { version: process.env.VUE_APP_VERSION }).catch(() => {

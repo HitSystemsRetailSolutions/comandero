@@ -59,7 +59,7 @@ socket.on("cargarVentas", (arrayTickets) => {
 });
 */
 /* Uri */
-socket.on("cargarTeclado", (teclado) => {
+socket.on("cargarTecladoComandero", (teclado) => {
   try {
     if (teclado) {
       store.dispatch("Categories/setArrayCategoriesMutation", teclado);
@@ -255,8 +255,10 @@ export async function recuperarCancelacionesCobro() {
 setInterval(recuperarCancelacionesCobro, 30000);
 
 export function estadoSalidaCobro(data) {
-  if (data?.estado === "CANCELADO" && data.anuladaAlSalir) return { mensaje: "La tarjeta no se ha cobrado y el ticket ha quedado anulado." +
-    (data.efectivoADevolver > 0 ? " " + "Devuelve este efectivo al cliente:" + " " + Number(data.efectivoADevolver).toFixed(2) + " €" : ""), registrado: true, pagado: false };
+  if (data?.estado === "CANCELADO" && data.anuladaAlSalir) return {
+    mensaje: "La tarjeta no se ha cobrado y el ticket ha quedado anulado." +
+      (data.efectivoADevolver > 0 ? " " + "Devuelve este efectivo al cliente:" + " " + Number(data.efectivoADevolver).toFixed(2) + " €" : ""), registrado: true, pagado: false
+  };
   if (["NO_ENCONTRADO", "ANULADO", "CANCELADO", "CERRADO", "CAJA_CERRADA", "ARCHIVADO_CIERRE"].includes(data?.estado)) return { mensaje: "", registrado: false, pagado: false };
   if (data?.ok !== true) return { mensaje: "No se ha podido verificar el estado de la venta. La salida queda guardada. Revisa Tickets antes de repetir el cobro.", registrado: false, pagado: false };
   if (data.devolucionEnCurso || data.estado === "DEVOLUCION_EN_CURSO") return { mensaje: "La devolución de tarjeta sigue sin confirmar. Se comprobará automáticamente mientras la caja permanezca abierta.", registrado: true, pagado: false };

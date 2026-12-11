@@ -42,13 +42,12 @@
               <MDBIcon icon="check" />
             </div>
 
-
             <span class="suple-name-premium">{{ x.nombre }}</span>
 
-            <div class="price-tag-premium" v-if="x.precioConIva > 0">
+            <div class="price-tag-premium" v-if="!ocultarPrecios && x.precioConIva > 0">
               <span class="price-currency">+</span>{{ x.precioConIva.toFixed(2) }}€
             </div>
-            <div class="price-tag-premium free" v-else>Gratis</div>
+            <div class="price-tag-premium free" v-else-if="!ocultarPrecios">Gratis</div>
           </div>
         </div>
       </div>
@@ -67,7 +66,8 @@
 </template>
 <script>
 import { MDBModal, MDBModalHeader, MDBModalBody, MDBModalFooter, MDBBtn, MDBIcon } from "mdb-vue-ui-kit";
-import { toRef, computed } from "vue";
+import axios from "axios";
+import { toRef, computed, ref, onMounted } from "vue";
 import { useSuplementosSelection } from "../composables/useSuplementosSelection";
 
 export default {
@@ -87,6 +87,16 @@ export default {
   },
   emits: ["update:modelValue", "confirmarSuplementos"],
   setup(props, { emit }) {
+    const ocultarPrecios = ref(false);
+    onMounted(async () => {
+      try {
+        const { data } = await axios.post("parametros/getParametros");
+        ocultarPrecios.value = data?.params?.ocultarPreciosSuplementosComandero === "Si";
+      } catch (error) {
+        console.error("No se ha podido cargar el flag de precios de suplementos", error);
+      }
+    });
+
     const suplArticleRef = toRef(props, "suplArticle");
     const selectedSuplementosRef = toRef(props, "selectedSuplementos");
     const { localSuplArticle, toggleSuplemento, getSeleccionados, resetSelection } = useSuplementosSelection(
@@ -110,6 +120,7 @@ export default {
 
     return {
       localSuplArticle,
+      ocultarPrecios,
       toggleSuplemento,
       confirmarSuplementos,
       modelValue: modalVisible,

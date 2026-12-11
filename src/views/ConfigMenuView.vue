@@ -21,6 +21,17 @@
 
     <!-- Options -->
     <div class="options-list">
+      <div class="option-card" @click="openOpciones">
+        <div class="option-icon-wrap">
+          <MDBIcon icon="sliders-h" class="option-icon" />
+        </div>
+        <div class="option-info">
+          <span class="option-title">Opciones</span>
+          <span class="option-desc">Configura el comportamiento del comandero</span>
+        </div>
+        <MDBIcon icon="chevron-right" class="option-arrow" />
+      </div>
+
       <div class="option-card" @click="openNotasConfig">
         <div class="option-icon-wrap">
           <MDBIcon icon="sticky-note" class="option-icon" />
@@ -92,6 +103,10 @@ export default {
       router.push("/notasconfig");
     };
 
+    const openOpciones = () => {
+      router.push("/opciones");
+    };
+
     const actualizarNotas = async () => {
       if (loading.value) return;
       loading.value = true;
@@ -140,6 +155,7 @@ export default {
 
     return {
       openNotasConfig,
+      openOpciones,
       actualizarNotas,
       actualizarTeclado,
       volver,
